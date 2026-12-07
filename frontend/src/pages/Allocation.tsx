@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRightLeft } from 'lucide-react';
 import { Modal } from '../components/Modal/Modal';
+import { apiFetch } from '../utils/api';
 
 export const Allocation = () => {
   const [allocations, setAllocations] = useState<any[]>([]);
@@ -19,10 +20,10 @@ export const Allocation = () => {
       }
       try {
         const [allocRes, assetRes, userRes, deptRes] = await Promise.all([
-          fetch('/api/allocations', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/assets?limit=200', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/users', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/departments', { headers: { 'Authorization': `Bearer ${token}` } })
+          apiFetch('/api/allocations', { headers: { 'Authorization': `Bearer ${token}` } }),
+          apiFetch('/api/assets?limit=200', { headers: { 'Authorization': `Bearer ${token}` } }),
+          apiFetch('/api/users', { headers: { 'Authorization': `Bearer ${token}` } }),
+          apiFetch('/api/departments', { headers: { 'Authorization': `Bearer ${token}` } })
         ]);
         const allocData = await allocRes.json();
         setAllocations(Array.isArray(allocData) ? allocData : []);
@@ -57,7 +58,7 @@ export const Allocation = () => {
     };
 
     try {
-      const res = await fetch('/api/allocations', {
+      const res = await apiFetch('/api/allocations', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

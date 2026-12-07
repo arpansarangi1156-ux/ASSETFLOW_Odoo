@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Wrench } from 'lucide-react';
 import { Modal } from '../components/Modal/Modal';
+import { apiFetch } from '../utils/api';
 
 export const Maintenance = () => {
   const [requests, setRequests] = useState<any[]>([]);
@@ -18,8 +19,8 @@ export const Maintenance = () => {
       }
       try {
         const [maintRes, assetRes] = await Promise.all([
-          fetch('/api/maintenance', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/assets?limit=200', { headers: { 'Authorization': `Bearer ${token}` } })
+          apiFetch('/api/maintenance', { headers: { 'Authorization': `Bearer ${token}` } }),
+          apiFetch('/api/assets?limit=200', { headers: { 'Authorization': `Bearer ${token}` } })
         ]);
         const reqData = await maintRes.json();
         setRequests(Array.isArray(reqData) ? reqData : []);
@@ -48,7 +49,7 @@ export const Maintenance = () => {
     };
 
     try {
-      const res = await fetch('/api/maintenance', {
+      const res = await apiFetch('/api/maintenance', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

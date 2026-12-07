@@ -1,6 +1,5 @@
-const { PrismaClient } = require('@prisma/client');
 const AssetService = require('./AssetService');
-const prisma = new PrismaClient();
+const prisma = require('../lib/prisma');
 
 class ReportService {
   async getEnterpriseAnalytics() {

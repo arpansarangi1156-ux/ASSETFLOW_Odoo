@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pie, Bar } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement } from 'chart.js';
+import { apiFetch } from '../utils/api';
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
 
@@ -16,7 +17,7 @@ export const Reports = () => {
         return;
       }
       try {
-        const res = await fetch('/api/reports/analytics', { headers: { 'Authorization': `Bearer ${token}` } });
+        const res = await apiFetch('/api/reports/analytics', { headers: { 'Authorization': `Bearer ${token}` } });
         if (res.ok) setAnalytics(await res.json());
       } finally {
         setLoading(false);
@@ -36,16 +37,6 @@ export const Reports = () => {
     datasets: [{
       data: charts.deptAllocations.map((d: any) => d.count),
       backgroundColor: ['#0F62FE', '#24A148', '#FA4D56', '#8A3FFC', '#F1C21B', '#002D9C']
-    }]
-  };
-
-  const conditionLabels = charts.assetCondition.map((c: any) => c.condition);
-  const conditionData = {
-    labels: conditionLabels,
-    datasets: [{
-      label: 'Asset Condition',
-      data: charts.assetCondition.map((c: any) => c._count.id),
-      backgroundColor: ['#0F62FE', '#24A148', '#FA4D56', '#F1C21B']
     }]
   };
 

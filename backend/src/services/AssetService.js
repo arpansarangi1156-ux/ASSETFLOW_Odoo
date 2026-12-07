@@ -1,5 +1,4 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../lib/prisma');
 
 class AssetService {
   async getAssets(query) {
@@ -151,8 +150,8 @@ class AssetService {
           departmentId: data.departmentId ? parseInt(data.departmentId) : null,
           condition: data.condition || 'NEW',
           status: data.status || 'AVAILABLE',
-          purchaseDate: new Date(data.purchaseDate),
-          purchaseCost: parseFloat(data.purchaseCost),
+          purchaseDate: data.purchaseDate ? new Date(data.purchaseDate) : null,
+          purchaseCost: data.purchaseCost !== undefined && data.purchaseCost !== '' ? parseFloat(data.purchaseCost) : null,
           expectedLifetime: parseInt(data.expectedLifetime || 60),
           isBookable: data.isBookable || false,
         }
@@ -182,8 +181,14 @@ class AssetService {
   }
 
   async deleteAsset(id) {
-    return prisma.asset.delete({
-      where: { id: parseInt(id) }
+    const assetId = parseInt(id);
+    return prisma.$transaction(async (tx) => {
+      await tx.activityLog.deleteMany({ where: { assetId } });
+      await tx.auditRecord.deleteMany({ where: { assetId } });
+      await tx.maintenanceRequest.deleteMany({ where: { assetId } });
+      await tx.booking.deleteMany({ where: { assetId } });
+      await tx.allocation.deleteMany({ where: { assetId } });
+      return tx.asset.delete({ where: { id: assetId } });
     });
   }
 }

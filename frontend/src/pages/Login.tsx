@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, Mail, Lock, User } from 'lucide-react';
+import { apiFetch } from '../utils/api';
 import './Login.css';
 
 export const Login = () => {
@@ -19,7 +20,7 @@ export const Login = () => {
     try {
       if (isLogin) {
         // Just mock login for now, we have an admin seeded
-        const res = await fetch('/api/auth/login', {
+        const res = await apiFetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password })
@@ -34,7 +35,7 @@ export const Login = () => {
           setError(data.error || 'Login failed');
         }
       } else {
-        const res = await fetch('/api/auth/register', {
+        const res = await apiFetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password, firstName, lastName })

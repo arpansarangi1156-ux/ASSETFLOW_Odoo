@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { Package, Wrench, CalendarClock, Bell } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Package, Wrench, CalendarClock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { apiFetch } from '../utils/api';
 import './Dashboard.css';
 
 export const EmployeeDashboard = () => {
@@ -18,9 +19,9 @@ export const EmployeeDashboard = () => {
       const headers = { 'Authorization': `Bearer ${token}` };
       try {
         const [allocRes, maintRes, bookRes] = await Promise.all([
-          fetch('/api/allocations', { headers }),
-          fetch('/api/maintenance', { headers }),
-          fetch('/api/bookings', { headers })
+          apiFetch('/api/allocations', { headers }),
+          apiFetch('/api/maintenance', { headers }),
+          apiFetch('/api/bookings', { headers })
         ]);
 
         if (allocRes.ok) setAllocations(await allocRes.json());

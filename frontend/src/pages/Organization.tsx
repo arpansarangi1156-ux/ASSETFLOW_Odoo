@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Users, Building2, Tags, Plus, Edit, Trash2 } from 'lucide-react';
 import { Modal } from '../components/Modal/Modal';
+import { apiFetch } from '../utils/api';
 import './Organization.css';
 
 export const Organization = () => {
@@ -22,9 +23,9 @@ export const Organization = () => {
 
       try {
         const [deptRes, usersRes, catRes] = await Promise.all([
-          fetch('/api/departments', { headers }),
-          fetch('/api/users', { headers }),
-          fetch('/api/categories', { headers })
+          apiFetch('/api/departments', { headers }),
+          apiFetch('/api/users', { headers }),
+          apiFetch('/api/categories', { headers })
         ]);
 
         const deptData = await deptRes.json();
@@ -50,7 +51,7 @@ export const Organization = () => {
 
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/categories/${id}`, {
+      const res = await apiFetch(`/api/categories/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -73,7 +74,7 @@ export const Organization = () => {
 
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/categories/${id}`, {
+      const res = await apiFetch(`/api/categories/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -95,7 +96,7 @@ export const Organization = () => {
 
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/users/${id}`, {
+      const res = await apiFetch(`/api/users/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -119,7 +120,7 @@ export const Organization = () => {
 
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/users/${id}`, {
+      const res = await apiFetch(`/api/users/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -141,7 +142,7 @@ export const Organization = () => {
 
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/departments/${id}`, {
+      const res = await apiFetch(`/api/departments/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -165,7 +166,7 @@ export const Organization = () => {
 
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/departments/${id}`, {
+      const res = await apiFetch(`/api/departments/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -204,7 +205,7 @@ export const Organization = () => {
     }
 
     try {
-      const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
+      const res = await apiFetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
       if (res.ok) {
         setIsModalOpen(false);
         setFormData({ name: '', headId: '', description: '', firstName: '', lastName: '', email: '', role: 'EMPLOYEE', departmentId: '' });

@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { apiFetch } from '../../utils/api';
 import { 
   LayoutDashboard, 
   Building2, 
@@ -42,7 +43,7 @@ export const Layout = () => {
       setIsSearching(true);
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}`, {
+        const res = await apiFetch(`/api/search?q=${encodeURIComponent(searchQuery)}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {

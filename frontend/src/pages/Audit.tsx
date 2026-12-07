@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Plus, ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import { Modal } from '../components/Modal/Modal';
+import { apiFetch } from '../utils/api';
 
 export const Audit = () => {
   const [audits, setAudits] = useState<any[]>([]);
@@ -17,8 +18,8 @@ export const Audit = () => {
       if (!token) return;
       try {
         const [auditsRes, usersRes] = await Promise.all([
-          fetch('/api/audits', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/users', { headers: { 'Authorization': `Bearer ${token}` } })
+          apiFetch('/api/audits', { headers: { 'Authorization': `Bearer ${token}` } }),
+          apiFetch('/api/users', { headers: { 'Authorization': `Bearer ${token}` } })
         ]);
         if (auditsRes.ok) setAudits(await auditsRes.json());
         if (usersRes.ok) setUsers(await usersRes.json());
@@ -35,7 +36,7 @@ export const Audit = () => {
     e.preventDefault();
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch('/api/audits', {
+      const res = await apiFetch('/api/audits', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
@@ -55,7 +56,7 @@ export const Audit = () => {
     if (!window.confirm('Are you sure you want to delete this audit?')) return;
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/audits/${id}`, {
+      const res = await apiFetch(`/api/audits/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Filter, Download, ScanLine, Search, Edit, Trash2 } from 'lucide-react';
 import { Modal } from '../components/Modal/Modal';
 import { exportToCSV } from '../utils/csvExport';
+import { apiFetch } from '../utils/api';
 import './Assets.css';
 
 export const Assets = () => {
@@ -29,9 +30,9 @@ export const Assets = () => {
 
       try {
         const [assetRes, catRes, deptRes] = await Promise.all([
-          fetch('/api/assets', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/categories', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/departments', { headers: { 'Authorization': `Bearer ${token}` } })
+          apiFetch('/api/assets', { headers: { 'Authorization': `Bearer ${token}` } }),
+          apiFetch('/api/categories', { headers: { 'Authorization': `Bearer ${token}` } }),
+          apiFetch('/api/departments', { headers: { 'Authorization': `Bearer ${token}` } })
         ]);
         if (assetRes.ok) {
           const data = await assetRes.json();
@@ -68,17 +69,18 @@ export const Assets = () => {
     };
 
     try {
-      const res = await fetch('/api/assets', {
+      const res = await apiFetch('/api/assets', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       if (res.ok) {
         setIsModalOpen(false);
-        setFormData({ name: '', assetTag: '', categoryId: 1, departmentId: '', purchaseDate: '', purchaseCost: 0, expectedLifetime: 60 });
+        setFormData({ name: '', assetTag: '', categoryId: '', departmentId: '', purchaseDate: '', purchaseCost: 0, expectedLifetime: 60 });
         fetchAssets(); // Refresh table
       } else {
-        console.error("Failed to register asset:", await res.text());
+        const errData = await res.json().catch(() => ({}));
+        alert(errData.error || "Failed to register asset.");
       }
     } catch (err) {
       console.error(err);
@@ -105,7 +107,7 @@ export const Assets = () => {
 
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/assets/${id}`, {
+      const res = await apiFetch(`/api/assets/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -129,7 +131,7 @@ export const Assets = () => {
 
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`/api/assets/${id}`, {
+      const res = await apiFetch(`/api/assets/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -263,7 +265,7 @@ export const Assets = () => {
           <div style={{ display: 'flex', gap: '1rem' }}>
             <div className="form-group" style={{ flex: 1 }}>
               <label>Category</label>
-              <select required value={formData.categoryId} onChange={e => setFormData({...formData, categoryId: parseInt(e.target.value)})}>
+              <select required value={formData.categoryId} onChange={e => setFormData({...formData, categoryId: e.target.value ? parseInt(e.target.value) : ''})}>
                 <option value="">Select a category...</option>
                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>

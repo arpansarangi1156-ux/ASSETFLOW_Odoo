@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Activity, Calendar, DollarSign, AlertTriangle } from 'lucide-react';
 import { Line } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
+import { apiFetch } from '../utils/api';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
 
@@ -16,7 +17,7 @@ export const AssetDetails = () => {
     const fetchAsset = async () => {
       const token = localStorage.getItem('token');
       try {
-        const res = await fetch(`/api/assets/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
+        const res = await apiFetch(`/api/assets/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
         if (res.ok) {
           setAsset(await res.json());
         }
@@ -120,7 +121,7 @@ export const AssetDetails = () => {
         <div className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <h3 style={{ fontWeight: 600 }}>Details</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-secondary)' }}>Purchase Date</span><span>{new Date(asset.purchaseDate).toLocaleDateString()}</span></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-secondary)' }}>Purchase Date</span><span>{asset.purchaseDate ? new Date(asset.purchaseDate).toLocaleDateString() : 'N/A'}</span></div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-secondary)' }}>Purchase Cost</span><span>${asset.purchaseCost?.toLocaleString()}</span></div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-secondary)' }}>Location</span><span>{asset.location || 'HQ'}</span></div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-secondary)' }}>Department</span><span>{asset.department?.name || 'Unassigned'}</span></div>

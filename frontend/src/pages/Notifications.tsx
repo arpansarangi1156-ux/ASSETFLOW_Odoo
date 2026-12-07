@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, BellRing } from 'lucide-react';
+import { apiFetch } from '../utils/api';
 
 export const Notifications = () => {
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -12,7 +13,7 @@ export const Notifications = () => {
       const token = localStorage.getItem('token');
       if (!token) return;
       try {
-        const res = await fetch('/api/notifications', { headers: { 'Authorization': `Bearer ${token}` } });
+        const res = await apiFetch('/api/notifications', { headers: { 'Authorization': `Bearer ${token}` } });
         if (res.ok) {
           const data = await res.json();
           setNotifications(data);

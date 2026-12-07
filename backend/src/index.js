@@ -1,14 +1,31 @@
 const express = require('express');
 const cors = require('cors');
-const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const prisma = require('./lib/prisma');
 
-const prisma = new PrismaClient();
 const app = express();
 
-app.use(cors());
+const allowedOrigins = process.env.FRONTEND_URL
+  ? process.env.FRONTEND_URL.split(',').map((origin) => origin.trim().replace(/\/+$/, ''))
+  : null;
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || !allowedOrigins || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
+    credentials: true
+  })
+);
 app.use(express.json());
+
+app.get(['/health', '/api/health'], (req, res) => {
+  res.json({ status: 'ok' });
+});
 
 const { authenticateToken, JWT_SECRET } = require('./middlewares/auth');
 const { requireRole } = require('./middlewares/rbac');
@@ -19,18 +36,29 @@ const searchRoutes = require('./routes/searchRoutes');
 // AUTH
 // ------------------------------------------------------------
 app.post('/api/auth/login', async (req, res) => {
-  const { email, password } = req.body;
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || !(await bcrypt.compare(password, user.password))) {
-    return res.status(401).json({ error: 'Invalid credentials' });
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required' });
+    }
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+    const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
+    res.json({ token, user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role } });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Login failed' });
   }
-  const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
-  res.json({ token, user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role } });
 });
 
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { email, password, firstName, lastName } = req.body;
+    if (!email || !password || !firstName || !lastName) {
+      return res.status(400).json({ error: 'All fields are required' });
+    }
     
     // Check if user exists
     const existing = await prisma.user.findUnique({ where: { email } });
@@ -96,12 +124,17 @@ app.put('/api/departments/:id', authenticateToken, requireRole(['ADMIN', 'ASSET_
 
 app.delete('/api/departments/:id', authenticateToken, requireRole(['ADMIN']), async (req, res) => {
   try {
-    const { id } = req.params;
-    await prisma.department.delete({
-      where: { id: parseInt(id) }
-    });
+    const deptId = parseInt(req.params.id);
+    await prisma.$transaction([
+      prisma.user.updateMany({ where: { departmentId: deptId }, data: { departmentId: null } }),
+      prisma.asset.updateMany({ where: { departmentId: deptId }, data: { departmentId: null } }),
+      prisma.allocation.updateMany({ where: { departmentId: deptId }, data: { departmentId: null } }),
+      prisma.department.updateMany({ where: { parentId: deptId }, data: { parentId: null } }),
+      prisma.department.delete({ where: { id: deptId } })
+    ]);
     res.json({ success: true });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ error: 'Failed to delete department' });
   }
 });
@@ -113,20 +146,29 @@ app.get('/api/users', authenticateToken, requireRole(['ADMIN', 'ASSET_MANAGER', 
 
 app.post('/api/users', authenticateToken, requireRole(['ADMIN']), async (req, res) => {
   try {
-    const bcrypt = require('bcryptjs');
+    const { firstName, lastName, email, role, departmentId } = req.body;
+    if (!firstName || !lastName || !email) {
+      return res.status(400).json({ error: 'First name, last name, and email are required' });
+    }
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      return res.status(400).json({ error: 'Email already in use' });
+    }
     const hashedPassword = await bcrypt.hash('password123', 10);
     const user = await prisma.user.create({
       data: {
-        firstName: req.body.firstName,
-        lastName: req.body.lastName,
-        email: req.body.email,
-        passwordHash: hashedPassword,
-        role: req.body.role || 'EMPLOYEE',
-        departmentId: req.body.departmentId ? parseInt(req.body.departmentId) : null
-      }
+        firstName,
+        lastName,
+        email,
+        password: hashedPassword,
+        role: role || 'EMPLOYEE',
+        departmentId: departmentId ? parseInt(departmentId) : null
+      },
+      include: { department: true }
     });
     res.status(201).json(user);
   } catch (err) {
+    console.error(err);
     res.status(500).json({ error: "Failed to create user" });
   }
 });
@@ -152,12 +194,26 @@ app.put('/api/users/:id', authenticateToken, requireRole(['ADMIN']), async (req,
 
 app.delete('/api/users/:id', authenticateToken, requireRole(['ADMIN']), async (req, res) => {
   try {
-    const { id } = req.params;
-    await prisma.user.delete({
-      where: { id: parseInt(id) }
-    });
+    const userId = parseInt(req.params.id);
+    if (userId === req.user.id) {
+      return res.status(400).json({ error: 'Cannot delete your own account' });
+    }
+    const assignedAudits = await prisma.auditCycle.count({ where: { assignedToId: userId } });
+    if (assignedAudits > 0) {
+      return res.status(400).json({ error: 'Cannot delete user assigned to audit cycles' });
+    }
+    await prisma.$transaction([
+      prisma.notification.deleteMany({ where: { userId } }),
+      prisma.activityLog.updateMany({ where: { userId }, data: { userId: null } }),
+      prisma.allocation.deleteMany({ where: { userId } }),
+      prisma.booking.deleteMany({ where: { userId } }),
+      prisma.maintenanceRequest.deleteMany({ where: { requesterId: userId } }),
+      prisma.department.updateMany({ where: { headId: userId }, data: { headId: null } }),
+      prisma.user.delete({ where: { id: userId } })
+    ]);
     res.json({ success: true });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ error: 'Failed to delete user' });
   }
 });

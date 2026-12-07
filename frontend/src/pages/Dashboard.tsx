@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { EmployeeDashboard } from './EmployeeDashboard';
 import { 
-  Package, 
   ArrowRightLeft, 
   Wrench, 
   CalendarClock, 
@@ -10,6 +9,7 @@ import {
   Plus,
   Monitor
 } from 'lucide-react';
+import { apiFetch } from '../utils/api';
 import { Bar } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -45,11 +45,11 @@ export const AdminDashboard = () => {
       const headers = { 'Authorization': `Bearer ${token}` };
 
       try {
-        const kpiRes = await fetch('/api/dashboard/kpis', { headers });
+        const kpiRes = await apiFetch('/api/dashboard/kpis', { headers });
         const kpiData = await kpiRes.json();
         setKpis(kpiData);
 
-        const actRes = await fetch('/api/dashboard/activities', { headers });
+        const actRes = await apiFetch('/api/dashboard/activities', { headers });
         const actData = await actRes.json();
         setActivities(Array.isArray(actData) ? actData : []);
       } catch (err) {
@@ -170,7 +170,7 @@ export const AdminDashboard = () => {
                 </div>
               ))
             ) : (
-              <p>Loading activities...</p>
+              <p>No recent activity.</p>
             )}
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { Modal } from '../components/Modal/Modal';
+import { apiFetch } from '../utils/api';
 
 export const Booking = () => {
   const [bookings, setBookings] = useState<any[]>([]);
@@ -17,8 +18,8 @@ export const Booking = () => {
       }
       try {
         const [bookRes, assetRes] = await Promise.all([
-          fetch('/api/bookings', { headers: { 'Authorization': `Bearer ${token}` } }),
-          fetch('/api/assets?isBookable=true&limit=100', { headers: { 'Authorization': `Bearer ${token}` } })
+          apiFetch('/api/bookings', { headers: { 'Authorization': `Bearer ${token}` } }),
+          apiFetch('/api/assets?isBookable=true&limit=100', { headers: { 'Authorization': `Bearer ${token}` } })
         ]);
         const bookData = await bookRes.json();
         setBookings(Array.isArray(bookData) ? bookData : []);
@@ -47,7 +48,7 @@ export const Booking = () => {
     };
 
     try {
-      const res = await fetch('/api/bookings', {
+      const res = await apiFetch('/api/bookings', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

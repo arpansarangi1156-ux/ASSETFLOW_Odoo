@@ -1,8 +1,6 @@
-const { PrismaClient } = require('@prisma/client');
 const { faker } = require('@faker-js/faker');
 const bcrypt = require('bcrypt');
-
-const prisma = new PrismaClient();
+const prisma = require('./lib/prisma');
 
 async function main() {
   console.log('Clearing existing data...');
