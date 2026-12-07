@@ -140,10 +140,6 @@ export const Login = () => {
             {isLogin ? 'Sign In' : 'Create Account'}
           </button>
         </form>
-
-        <div className="demo-credentials">
-          <p><strong>Demo Admin:</strong> admin@assetflow.com / password123</p>
-        </div>
       </div>
     </div>
   );
